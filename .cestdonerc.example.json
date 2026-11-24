@@ -332,6 +332,36 @@
           "autoCommit": false,
           "maxTurns": "24"
         }
+      },
+      {
+        "name": "english-prospecting-daily",
+        "application": "english-prospecting",
+        "cron": "30 14 * * 1-5",
+        "timezone": "Europe/Madrid",
+        "spec": "C:/Users/dpire/Code/Agent-Automation-Workflows/english-prospecting/zz_Specifications/recurring-tasks/daily.md",
+        "target": "C:/Users/dpire/Code/Agent-Automation-Workflows/english-prospecting",
+        "options": {
+          "skipPlanning": true,
+          "directorModel": "sonnet",
+          "workerModel": "claude-fable-5-1",
+          "autoCommit": false,
+          "maxTurns": "200"
+        }
+      },
+      {
+        "name": "english-prospecting-weekly",
+        "application": "english-prospecting",
+        "cron": "0 7 * * 1",
+        "timezone": "Europe/Madrid",
+        "spec": "C:/Users/dpire/Code/Agent-Automation-Workflows/english-prospecting/zz_Specifications/recurring-tasks/weekly.md",
+        "target": "C:/Users/dpire/Code/Agent-Automation-Workflows/english-prospecting",
+        "options": {
+          "skipPlanning": true,
+          "directorModel": "sonnet",
+          "workerModel": "claude-fable-5-1",
+          "autoCommit": false,
+          "maxTurns": "200"
+        }
       }
     ],
     "_pausedSchedules_readme": "Entries below are NOT read by the daemon (only 'schedules' is). Kept here so the cron/config can be restored later by moving them back into 'schedules'.",
@@ -475,6 +505,20 @@
           "workerModel": "opus",
           "autoCommit": false
         }
+      },
+      {
+        "name": "english-prospecting-feedback",
+        "application": "english-prospecting",
+        "port": 7799,
+        "path": "/english-prospecting-feedback",
+        "secret": "REPLACE_WITH_REPORT_HUB_WEBHOOK_SECRET",
+        "spec": "C:/Users/dpire/Code/Agent-Automation-Workflows/english-prospecting/zz_Specifications/recurring-tasks/process-feedback.md",
+        "target": "C:/Users/dpire/Code/Agent-Automation-Workflows/english-prospecting",
+        "options": {
+          "skipPlanning": true,
+          "workerModel": "opus",
+          "autoCommit": false
+        }
       }
     ],
     "pollers": [
@@ -535,6 +579,23 @@
         "command": "node C:/Users/dpire/Code/Agent-Automation-Workflows/mail-watch/tools/mail-watch.mjs poll --job comparison-kim-mail --scheduled",
         "spec": "C:/Users/dpire/Code/Agent-Automation-Workflows/comparison-outreach/zz_Specifications/recurring-tasks/process-mail.md",
         "target": "C:/Users/dpire/Code/Agent-Automation-Workflows/comparison-outreach",
+        "retries": 2,
+        "retryDelayMs": 60000,
+        "options": {
+          "skipPlanning": true,
+          "directorModel": "sonnet",
+          "workerModel": "claude-fable-5-1",
+          "autoCommit": false,
+          "maxTurns": "200"
+        }
+      },
+      {
+        "name": "english-kim-mail",
+        "application": "english-prospecting",
+        "cron": "15,45 * * * *",
+        "command": "node C:/Users/dpire/Code/Agent-Automation-Workflows/mail-watch/tools/mail-watch.mjs poll --job english-kim-mail --scheduled",
+        "spec": "C:/Users/dpire/Code/Agent-Automation-Workflows/english-prospecting/zz_Specifications/recurring-tasks/process-mail.md",
+        "target": "C:/Users/dpire/Code/Agent-Automation-Workflows/english-prospecting",
         "retries": 2,
         "retryDelayMs": 60000,
         "options": {
