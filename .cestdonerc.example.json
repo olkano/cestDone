@@ -523,6 +523,20 @@
     ],
     "pollers": [
       {
+        "name": "olkano-production-api-week-watch",
+        "application": "olkano-operations",
+        "cron": "* * * * *",
+        "command": "node C:/Users/dpire/Code/olkano/tools/monitor-production-api.mjs",
+        "spec": "C:/Users/dpire/Code/olkano/zz_tickets/2026-11-30-production-api-watch.md",
+        "target": "C:/Users/dpire/Code/olkano",
+        "options": {
+          "skipPlanning": true,
+          "workerModel": "haiku",
+          "autoCommit": false,
+          "maxTurns": "2"
+        }
+      },
+      {
         "name": "olkano-inbox-replies",
         "application": "olkano-marketing",
         "cron": "5 */2 * * *",
