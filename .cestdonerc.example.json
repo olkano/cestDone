@@ -30,6 +30,22 @@
     },
     "schedules": [
       {
+        "name": "olkano-blog-refresh",
+        "application": "olkano-marketing",
+        "cron": "0 16 * * 3",
+        "timezone": "Europe/Madrid",
+        "spec": "../Agent-Automation-Workflows/olkano-marketing/blog-refresh.md",
+        "target": "../Agent-Automation-Workflows/olkano-marketing",
+        "options": {
+          "skipPlanning": true,
+          "withReviews": true,
+          "withBashReviews": true,
+          "directorModel": "opus",
+          "workerModel": "opus",
+          "autoCommit": false
+        }
+      },
+      {
         "name": "weekly-accounting-update",
         "application": "accounting",
         "cron": "0 8 * * 1",
