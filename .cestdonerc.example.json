@@ -3,23 +3,16 @@
   "claudeCliPath": "C:/Users/dpire/AppData/Roaming/npm/claude.cmd",
   "usageDir": "C:/Users/dpire/.cestdone/usage",
   "houseRules": "C:/Users/dpire/Code/cestdone/house-rules.md",
-  "defaultAgent": "claude",
   "agentProfiles": {
-    "claude": {
-      "provider": "claude",
-      "backend": "claude-cli",
-      "directorModel": "opus",
-      "workerModel": "opus"
-    },
     "codex": {
       "provider": "codex",
       "backend": "codex-sdk",
-      "directorModel": "replace-with-exact-codex-model-id",
-      "workerModel": "replace-with-exact-codex-model-id",
-      "directorReasoningEffort": "medium",
-      "workerReasoningEffort": "medium",
+      "directorModel": "gpt-6.2-sol",
+      "workerModel": "gpt-6.2-sol",
+      "directorReasoningEffort": "high",
+      "workerReasoningEffort": "high",
       "callTimeoutMs": 3600000,
-      "webSearchMode": "cached"
+      "webSearchMode": "disabled"
     }
   },
   "daemon": {
@@ -106,6 +99,20 @@
         "cron": "0 23 * * *",
         "timezone": "Europe/Madrid",
         "spec": "C:/Users/dpire/Code/ubuntu-linux-server/zz_Specifications/recurring_cron_tasks/server-and-application-health.md",
+        "target": "C:/Users/dpire/Code/ubuntu-linux-server",
+        "options": {
+          "workerAgent": "codex",
+          "directorModel": "sonnet",
+          "skipPlanning": true,
+          "autoCommit": false
+        }
+      },
+      {
+        "name": "daily-server-health-claude-shadow",
+        "application": "server-operations",
+        "cron": "30 22 * * *",
+        "timezone": "Europe/Madrid",
+        "spec": "C:/Users/dpire/Code/ubuntu-linux-server/zz_Specifications/recurring_cron_tasks/server-and-application-health-shadow.md",
         "target": "C:/Users/dpire/Code/ubuntu-linux-server",
         "options": {
           "skipPlanning": true,

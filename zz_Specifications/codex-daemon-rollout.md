@@ -1,6 +1,6 @@
 # Codex in the daemon: job assignment and server-health pilot
 
-Status: In progress, 2026-12-01. Setup steps 1, 2 and 4 done; pilot not started. This is the production rollout that section 12 of [codex-agent-provider.md](codex-agent-provider.md) leaves to a separate task.
+Status: Pilot running since 2026-12-01. Setup steps 1 to 6 done; step 7, the night 1 read-back, is pending. This is the production rollout that section 12 of [codex-agent-provider.md](codex-agent-provider.md) leaves to a separate task.
 
 Authorization: each step that spends ChatGPT allowance, needs a login, restarts the daemon or edits live configuration runs only on Daniel's go-ahead for that step. This document authorizes nothing by itself.
 
@@ -17,7 +17,8 @@ Reduce Claude subscription usage by moving jobs whose work is code investigation
 - `gpt-6.1-terra` is not used. It is a generation behind Sol and is described as strongest at visual understanding and computer use. The jobs simple enough for it used about $3 a month at Opus prices, so a second profile is not worth it. Revisit if a 6.2 Terra ships.
 - Routing rule: a job whose output is code investigation, server operations or rule-based data work is a Codex candidate. A job that writes for a person (customers, prospects, sales, Daniel's reviews) or needs a claude.ai connector stays on Claude.
 - Pilot job: `daily-server-health`, chosen by Daniel because it runs daily and its maintenance is bounded.
-- Under the daemon's Local System account, the Codex read-only sandbox cannot start a process (`STATUS_DLL_INIT_FAILED`, 2026-12-01, client 0.172.0, default restricted-token mode). A Codex Director in read-only mode, which cestDone uses whenever `autoCommit` is false, therefore cannot run commands in the daemon. Such jobs, the pilot included, use a Codex Worker with the Claude Director. The desktop's elevated sandbox mode is not used for the service because both homes would share the machine-wide sandbox accounts and their stored passwords.
+- Under the daemon's Local System account, PowerShell cannot start in the Codex read-only sandbox (`STATUS_DLL_INIT_FAILED`, 2026-12-01, client 0.172.0, default restricted-token mode); `cmd.exe` can. A Codex Director in read-only mode, which cestDone uses whenever `autoCommit` is false, therefore cannot run its PowerShell commands in the daemon. Such jobs, the pilot included, use a Codex Worker with the Claude Director. The desktop's elevated sandbox mode is not used for the service because both homes would share the machine-wide sandbox accounts and their stored passwords.
+- Account: the daemon signs in with Daniel's personal ChatGPT account, the same one his desktop Codex uses, so daemon runs and interactive Codex share one allowance. The company developers account is a free API account without Codex CLI access. Weigh the shared allowance before wave 1.
 
 Price basis, from third-party sources as of 2026-12-01 and not confirmed by OpenAI: Sol costs $2 input and $10 output per million tokens, half of Opus 5.5; Astra costs $8 and $40. One source puts Terra at about half of Sol. Daemon Codex runs draw on the ChatGPT plan's Codex allowance, which is separate from the Claude Max allowance.
 
@@ -44,10 +45,10 @@ Run these in order. Each step is verified before the next.
 
 1. Done 2026-12-01. Client pin moved to 0.172.0, because 0.155.1 cannot use `gpt-6.2-sol`. Live E1-E10, M1 and M2 passed with `gpt-6.2-sol` at `high` (provider spec, live evidence).
 2. Done 2026-12-01. The read-only sandbox works for the interactive user but not under Local System (see Decisions), so the pilot uses `"workerAgent": "codex"` with the Claude Sonnet Director.
-3. Service home `C:\ProgramData\cestdone\codex` exists with `forced_login_method = "chatgpt"`, no MCP servers, and an ACL limited to Local System and the provisioning administrator. The pinned client runs there as Local System. Remaining: Daniel's ChatGPT device login for that home, which also selects the account whose allowance the pilot uses; `CESTDONE_CODEX_HOME` in `.env`; a Local System check of the login and a one-line `gpt-6.2-sol` canary with a shell command under full access. Never copy the desktop login.
+3. Done 2026-12-01. Service home `C:\ProgramData\cestdone\codex` has `forced_login_method = "chatgpt"`, no MCP servers, an ACL limited to Local System and the provisioning administrator, and its own device login (see Decisions for the account). `.env` sets `CESTDONE_CODEX_HOME` to it. As Local System, `codex login status` and `codex doctor` pass, and a `gpt-6.2-sol` canary ran a shell command under full access. Never copy the desktop login.
 4. Done 2026-12-01. Shadow spec, daily-spec rule and ignore entry committed in `ubuntu-linux-server`.
-5. Configuration, in `.cestdonerc.json` and the tracked `.cestdonerc.example.json`. Add only the `codex` profile and leave `defaultAgent` unset, so every other trigger keeps its current Claude path. Switch the `daily-server-health` Worker to Codex and add the shadow trigger. Remove `workerModel` from that trigger, because a Claude alias on a Codex role is rejected, and keep `directorModel: "sonnet"` for the Claude Director. The tracked mirror drops its template `defaultAgent` and placeholder profile so that it matches live. Verify the reload in the daemon log: the schedule count rises by one for the shadow trigger, and the webhook and poller counts do not change.
-6. Restart the daemon between jobs with the elevated PM2 procedure so it reads `.env`.
+5. Done 2026-12-01; the reload showed 27 schedules, 9 webhooks and 6 pollers. Configuration, in `.cestdonerc.json` and the tracked `.cestdonerc.example.json`. Add only the `codex` profile and leave `defaultAgent` unset, so every other trigger keeps its current Claude path. Switch the `daily-server-health` Worker to Codex and add the shadow trigger. Remove `workerModel` from that trigger, because a Claude alias on a Codex role is rejected, and keep `directorModel: "sonnet"` for the Claude Director. The tracked mirror drops its template `defaultAgent` and placeholder profile so that it matches live. Verify the reload in the daemon log: the schedule count rises by one for the shadow trigger, and the webhook and poller counts do not change.
+6. Done 2026-12-01, before step 5. Restart the daemon between jobs with the elevated PM2 procedure so it reads `.env`.
 7. Night 1 read-back. Check that both jobs completed and that the daemon log shows the provider and model of each. Check the usage records. Check that the Codex report is committed in `ubuntu-linux-server`, the shadow report exists, and each run recorded its email decision.
 
 ```json
@@ -138,13 +139,9 @@ After the decision, remove the shadow trigger from both configuration files and 
 
 Restore `daily-server-health` options to `"directorModel": "sonnet", "workerModel": "sonnet"` without `workerAgent`, and remove the shadow trigger, in both configuration files. Verify the reload in the daemon log. Queued jobs keep the provider they were queued with.
 
-## Open questions
-
-- Which ChatGPT account and workspace the daemon uses, and on which plan. Wave 1 adds about 170 runs a month to that allowance.
-
 ## Results
 
-Pilot start: not started. Evaluation due: night 7 after the start.
+Pilot start: night of 2026-12-01. Evaluation due: 2026-12-08, after night 7.
 
 ## References
 
