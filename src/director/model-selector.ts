@@ -7,14 +7,16 @@ import { DEFAULTS } from '../shared/config.js'
 export const SONNET = 'claude-sonnet-5-5'
 export const HAIKU = 'claude-haiku-5-5'
 export const OPUS = 'claude-opus-5-5'
+export const FABLE = 'claude-fable-5-2'
 
 const ALIASES: Record<string, string> = {
   haiku: HAIKU,
   sonnet: SONNET,
   opus: OPUS,
+  fable: FABLE,
 }
 
-/** Maps short aliases (haiku/sonnet/opus) to full model IDs. Passes through unknown strings unchanged. */
+/** Maps short aliases (haiku/sonnet/opus/fable) to full model IDs. Passes through unknown strings unchanged. */
 export function resolveModelAlias(modelOrAlias: string): string {
   return ALIASES[modelOrAlias] ?? modelOrAlias
 }

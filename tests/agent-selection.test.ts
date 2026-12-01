@@ -113,4 +113,13 @@ describe('Claude profile effort', () => {
     expect(result.director).toMatchObject({ provider: 'claude', model: 'claude-sonnet-5-5', reasoningEffort: 'medium' })
     expect(result.worker).toMatchObject({ provider: 'claude', model: 'claude-opus-5-5', reasoningEffort: 'high' })
   })
+
+  it('resolves the fable alias to Claude Fable 5.2 and rejects it on a Codex role', () => {
+    expect(resolveRunAgents(base, { workerModel: 'fable' }, {}).worker.model).toBe('claude-fable-5-2')
+    expect(() => resolveRunAgents(
+      { ...base, agentProfiles: profiles },
+      { agent: 'codex', workerModel: 'fable' },
+      {},
+    )).toThrow(/Codex worker cannot use a Claude model/)
+  })
 })

@@ -18,6 +18,11 @@ describe('resolveModelAlias', () => {
     expect(resolveModelAlias('opus')).toBe(OPUS)
   })
 
+  // MA3b
+  it('resolves "fable" to Claude Fable 5.2', () => {
+    expect(resolveModelAlias('fable')).toBe('claude-fable-5-2')
+  })
+
   // MA4
   it('passes through a full model ID unchanged', () => {
     expect(resolveModelAlias('claude-sonnet-4-6')).toBe('claude-sonnet-4-6')

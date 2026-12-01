@@ -15,7 +15,7 @@ export interface Phase {
 
 export type AgentProvider = 'claude' | 'codex'
 export type BackendType = 'agent-sdk' | 'claude-cli' | 'codex-sdk'
-export type ModelAlias = 'haiku' | 'sonnet' | 'opus'
+export type ModelAlias = 'haiku' | 'sonnet' | 'opus' | 'fable'
 export type CodexReasoningEffort =
   | 'minimal' | 'low' | 'medium' | 'high'
   | 'xhigh' | 'max' | 'ultra' | 'persistent'

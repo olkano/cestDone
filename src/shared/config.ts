@@ -12,8 +12,8 @@ export const DEFAULTS = {
   // -- CLI-visible defaults (shown in --help) --
   targetRepoPath: '.',
   maxTurns: 100,
-  directorModel: 'opus' as ModelAlias,   // haiku | sonnet | opus
-  workerModel: 'opus' as ModelAlias,     // haiku | sonnet | opus
+  directorModel: 'opus' as ModelAlias,   // haiku | sonnet | opus | fable
+  workerModel: 'opus' as ModelAlias,     // haiku | sonnet | opus | fable
   backend: 'claude-cli' as BackendType, // agent-sdk (API billing) | claude-cli (subscription)
   claudeCliPath: 'claude',
   withWorker: true,                       // Two-agent mode: Director plans, Worker implements

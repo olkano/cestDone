@@ -64,7 +64,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }
@@ -79,7 +79,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }
@@ -209,7 +209,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false
         }
       },
@@ -223,7 +223,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false
         }
       },
@@ -252,7 +252,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false
         }
       },
@@ -266,7 +266,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }
@@ -281,7 +281,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }
@@ -311,7 +311,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }
@@ -343,7 +343,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }
@@ -358,7 +358,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }
@@ -598,7 +598,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }
@@ -615,7 +615,7 @@
         "options": {
           "skipPlanning": true,
           "directorModel": "sonnet",
-          "workerModel": "claude-fable-5-1",
+          "workerModel": "opus",
           "autoCommit": false,
           "maxTurns": "200"
         }

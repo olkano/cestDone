@@ -253,7 +253,7 @@ Optional `.cestdonerc.json` in the target repo. CLI flags take precedence.
 }
 ```
 
-Model aliases `haiku`, `sonnet`, and `opus` resolve to full model IDs. You can also pass a full ID directly (e.g., `claude-fable-5-1`).
+Model aliases `haiku`, `sonnet`, `opus`, and `fable` resolve to the current full model IDs in `src/shared/agent-selection.ts`. Prefer an alias over a full ID such as `claude-fable-5-2`, so jobs move to a new version when the alias is updated.
 
 Claude profiles accept `directorReasoningEffort` and `workerReasoningEffort` (`low` to `max`), passed to Claude Code as `--effort`. Without them, Claude runs use the effort from the invoking account's Claude Code `settings.json`, which for the daemon is Daniel's interactive configuration.
 

@@ -19,6 +19,7 @@ const CLAUDE_ALIASES: Record<string, string> = {
   haiku: 'claude-haiku-5-5',
   sonnet: 'claude-sonnet-5-5',
   opus: 'claude-opus-5-5',
+  fable: 'claude-fable-5-2',
 }
 
 export interface ValidationResult { valid: boolean; errors: string[] }
