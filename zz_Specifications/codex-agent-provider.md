@@ -2,7 +2,7 @@
 
 Status: In progress. The provider, selection, orchestration, usage V2, daemon snapshots, offline tests, documentation, and opt-in E2E harness are implemented. Offline acceptance and the live E1-E10 gate must be recorded separately before this specification moves to `done/`.
 
-Reviewed: 2026-09-20. SDK compatibility target: `@openai/codex-sdk@0.155.1` and its matching `@openai/codex@0.155.1` runtime.
+Reviewed: 2026-09-20. SDK compatibility target since 2026-12-01: `@openai/codex-sdk@0.172.0` and its matching `@openai/codex@0.172.0` runtime. The original 0.155.1 pin cannot use the `gpt-6.2` models: the ChatGPT service answers `model_not_in_accessible_catalog` to that client. Between the two versions the SDK's public API only gained an optional turn setting, and the runtime package layout did not change.
 
 Authentication: Saved ChatGPT client login only. No OpenAI API-key execution, Responses API implementation, or automatic provider fallback.
 
@@ -13,6 +13,8 @@ Implementation evidence on 2026-09-20: the bundled `codex-cli 0.155.1` resolved 
 Offline evidence on 2026-09-20: `npm test` passed 50 files and 720 tests, `npm run lint` passed, and `npm run build` passed. The real-SDK transport test uses the pinned SDK with only its child-process launch intercepted.
 
 Live evidence on 2026-09-20 with the invoking user's normal, unsuppressed Codex home and `gpt-5.6-sol`: E1-E9 passed through the pinned ChatGPT-authenticated client. E10 is blocked by `Prerequisite SANDBOX_HELPER`; the pinned client's `doctor --json` reports `sandbox.helpers` failed because elevated Windows sandbox provisioning recorded `helper_unknown_error`, with repair/reinstall of the approved Codex distribution as remediation. The local sandbox command and model tool attempt both failed at helper process creation, so absence of the sentinel is not misreported as a read-only enforcement pass. Mixed Claude/Codex cases were NOT RUN because `--include-claude` was not requested. Sanitized evidence is retained in `codex-e2e-2026-09-20.json`.
+
+Live evidence on 2026-12-01 with client 0.172.0, `gpt-6.2-sol` at `high`, and the same user home: E1-E10, M1 and M2 passed. E10 passed through the local sandbox probe, so read-only enforcement is proven for the invoking user. Under Local System the same probe cannot start the sandboxed process (`STATUS_DLL_INIT_FAILED`), so the service gate remains open for a read-only Codex Director. Sanitized evidence is in `codex-e2e-2026-12-01.json`.
 
 ## Contents
 
@@ -242,7 +244,7 @@ Log only an explicit selection projection, for example role, profile or `legacy`
 
 ### 5.1 Pin and resolve the runtime
 
-Add `@openai/codex-sdk` at exact version `0.155.1` and update the lockfile during implementation. Do not use a caret or silently substitute the global CLI. If that version is unavailable at implementation time, revise the compatibility evidence and tests before choosing a different pin.
+Pin `@openai/codex-sdk` at an exact version, currently `0.172.0`, and keep `SUPPORTED_CODEX_VERSION` equal to it; a unit test fails when the pin, the constant and the installed runtime disagree. Do not use a caret or silently substitute the global CLI. If that version is unavailable at implementation time, revise the compatibility evidence and tests before choosing a different pin.
 
 The SDK does not export its native-runtime resolver. Add a small `src/backends/codex-runtime.ts` helper based on the published package layout, with unit tests:
 
@@ -359,7 +361,7 @@ For every Codex invocation, explicitly set:
 
 A saved ChatGPT login uses the ChatGPT route. Do not pin the API provider or API endpoint: that changes routing rather than merely constraining authentication. Do not expose arbitrary SDK `config` or `configOverrides` through an agent profile.
 
-Use an explicit shell-environment policy with provider-auth filters. Override the complete policy, including an empty `set` map, so inherited `set` values cannot reintroduce excluded keys. Preserve application variables using `inherit: 'all'` and `ignore_default_excludes: true`, then explicitly exclude `CODEX_API_KEY`, `OPENAI_API_KEY`, and `CODEX_ACCESS_TOKEN`. In Codex 0.155.1, `filters` is a TOML map whose pattern keys have `"include"` or `"exclude"` values, not a string array. Set the complete table through one constant raw `configOverrides` entry, `shell_environment_policy={inherit="all",ignore_default_excludes=true,filters={"CODEX_API_KEY"="exclude","OPENAI_API_KEY"="exclude","CODEX_ACCESS_TOKEN"="exclude"},set={}}`, because flattened leaf overrides do not reliably remove inherited sibling fields. Do not interpolate user text into that raw entry. Keep the constant policy in one helper and verify the generated CLI overrides through the real SDK transport test. Do not combine new `filters` with legacy `exclude`/`include_only` in the same policy.
+Use an explicit shell-environment policy with provider-auth filters. Override the complete policy, including an empty `set` map, so inherited `set` values cannot reintroduce excluded keys. Preserve application variables using `inherit: 'all'` and `ignore_default_excludes: true`, then explicitly exclude `CODEX_API_KEY`, `OPENAI_API_KEY`, and `CODEX_ACCESS_TOKEN`. In Codex 0.155.1 and 0.172.0, `filters` is a TOML map whose pattern keys have `"include"` or `"exclude"` values, not a string array. Set the complete table through one constant raw `configOverrides` entry, `shell_environment_policy={inherit="all",ignore_default_excludes=true,filters={"CODEX_API_KEY"="exclude","OPENAI_API_KEY"="exclude","CODEX_ACCESS_TOKEN"="exclude"},set={}}`, because flattened leaf overrides do not reliably remove inherited sibling fields. Do not interpolate user text into that raw entry. Keep the constant policy in one helper and verify the generated CLI overrides through the real SDK transport test. Do not combine new `filters` with legacy `exclude`/`include_only` in the same policy.
 
 Do not override the selected Codex home's plugins, hooks, notifications, skills, MCP servers, multi-agent settings, or shell-snapshot setting. They remain governed by the user's Codex configuration. This is not a sandbox against a malicious specification, repository, configured integration, or unrestricted shell command.
 

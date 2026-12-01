@@ -52,7 +52,7 @@ describe('real Codex SDK transport', () => {
       reasoningEffort: 'medium', webSearchMode: 'disabled', callTimeoutMs: 5_000,
     }, {
       codexHome: home, skipPreflight: true,
-      runtime: { executablePath: path.join(root, 'codex-placeholder'), helperPaths: [helpers], expectedVersion: '0.155.1' },
+      runtime: { executablePath: path.join(root, 'codex-placeholder'), helperPaths: [helpers], expectedVersion: '0.172.0' },
     })
 
     const first = await backend.invoke({
@@ -103,7 +103,7 @@ describe('real Codex SDK transport', () => {
     fs.mkdirSync(cwd)
     const backend = new CodexSdkBackend({
       profileName: 'transport', provider: 'codex', backend: 'codex-sdk', model: 'gpt-transport',
-    }, { codexHome: home, skipPreflight: true, runtime: { executablePath: 'ignored', helperPaths: [], expectedVersion: '0.155.1' } })
+    }, { codexHome: home, skipPreflight: true, runtime: { executablePath: 'ignored', helperPaths: [], expectedVersion: '0.172.0' } })
     await expect(backend.invoke({ prompt: 'FAIL', model: 'gpt-transport', cwd, logger })).resolves.toMatchObject({
       success: false, errorCategory: 'process_failed', usageStatus: 'unavailable',
       errorMessage: expect.stringContaining('synthetic transport failure'),

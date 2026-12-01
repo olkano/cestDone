@@ -1,6 +1,6 @@
 # Codex in the daemon: job assignment and server-health pilot
 
-Status: Proposed, 2026-12-01. Pilot not started. This is the production rollout that section 12 of [codex-agent-provider.md](codex-agent-provider.md) leaves to a separate task.
+Status: In progress, 2026-12-01. Setup steps 1, 2 and 4 done; pilot not started. This is the production rollout that section 12 of [codex-agent-provider.md](codex-agent-provider.md) leaves to a separate task.
 
 Authorization: each step that spends ChatGPT allowance, needs a login, restarts the daemon or edits live configuration runs only on Daniel's go-ahead for that step. This document authorizes nothing by itself.
 
@@ -17,6 +17,7 @@ Reduce Claude subscription usage by moving jobs whose work is code investigation
 - `gpt-6.1-terra` is not used. It is a generation behind Sol and is described as strongest at visual understanding and computer use. The jobs simple enough for it used about $3 a month at Opus prices, so a second profile is not worth it. Revisit if a 6.2 Terra ships.
 - Routing rule: a job whose output is code investigation, server operations or rule-based data work is a Codex candidate. A job that writes for a person (customers, prospects, sales, Daniel's reviews) or needs a claude.ai connector stays on Claude.
 - Pilot job: `daily-server-health`, chosen by Daniel because it runs daily and its maintenance is bounded.
+- Under the daemon's Local System account, the Codex read-only sandbox cannot start a process (`STATUS_DLL_INIT_FAILED`, 2026-12-01, client 0.172.0, default restricted-token mode). A Codex Director in read-only mode, which cestDone uses whenever `autoCommit` is false, therefore cannot run commands in the daemon. Such jobs, the pilot included, use a Codex Worker with the Claude Director. The desktop's elevated sandbox mode is not used for the service because both homes would share the machine-wide sandbox accounts and their stored passwords.
 
 Price basis, from third-party sources as of 2026-12-01 and not confirmed by OpenAI: Sol costs $2 input and $10 output per million tokens, half of Opus 5.5; Astra costs $8 and $40. One source puts Terra at about half of Sol. Daemon Codex runs draw on the ChatGPT plan's Codex allowance, which is separate from the Claude Max allowance.
 
@@ -26,11 +27,11 @@ Share is the job's part of November 2026 daemon usage, all calls re-priced at Op
 
 | Wave | Job | Share | Assignment | Notes |
 |---|---|---|---|---|
-| Pilot | `daily-server-health` | 2.2% | Codex, both roles | This document |
+| Pilot | `daily-server-health` | 2.2% | Codex Worker, Claude Sonnet reviewer | This document |
 | 1 | `helpscout-ticket-research` | 13.1% | Codex Worker, Claude Opus reviewer | Worker is 70% of the job. Compare first in the spec's REPLAY mode on past conversations. Drop `mcpConfig`, which cestDone rejects for a Codex Worker, and give the service Codex home the Playwright server. |
 | 1 | `helpscout-pmpilot-review` | 9.1% | Codex Worker, Claude Opus reviewer | Worker is 67%. REPLAY comparison first. Drop `mcpConfig`. |
-| 1 | `weekly-usage-report`, `helpscout-pending-reconciliation` | 0.3% | Codex, both roles | Script-driven |
-| 2 | `weekly-accounting-update`, `monthly-invoices`, `monthly-website-performance-review` | about 2% | Codex, both roles | Data and scripts with fixed rules |
+| 1 | `weekly-usage-report`, `helpscout-pending-reconciliation` | 0.3% | Codex Worker | Script-driven. Codex Director only if the job auto-commits or the sandbox works under Local System. |
+| 2 | `weekly-accounting-update`, `monthly-invoices`, `monthly-website-performance-review` | about 2% | Codex Worker | Data and scripts with fixed rules. Same Director condition. |
 | Later trial | `ppm-lead-scout-daily`, `ppm-lead-scout-weekly` | 12.6% | Claude until compared | Mostly web research, but the output is a Spanish sales handoff. Compare in dry run only. |
 
 All other jobs stay on Claude: the sales reports, prospecting and outreach jobs and their mail pollers, the blog updates for itmplatform.com and Olkano, the job-search digests, the product and private reviews, the Olkano jobs (`olkano-operate` uses the Gmail connector) and the feedback webhooks. `helpscout-repo-sync-evaluation` runs once on 2026-12-03, before Codex is ready, and stays on Claude.
@@ -41,11 +42,11 @@ Wave 1 adds about 170 Codex runs a month at November volume.
 
 Run these in order. Each step is verified before the next.
 
-1. Pinned client. cestDone pins `@openai/codex-sdk` and `@openai/codex` 0.155.1 from September 2026. The current release is 0.172.0, and `gpt-6.2-sol` shipped after the pin. Run the live E2E suite (E1 to E10, section 11 of the provider spec) with `gpt-6.2-sol`. If the pinned client cannot use the model, update the pin as a separate change with tests. The September run used `gpt-5.6-sol`, which retires on 2026-12-23.
-2. Read-only sandbox. E10 failed on 2026-09-20 because the Windows sandbox helper could not start (`helper_unknown_error`). This job sets `autoCommit: false`, so its Director review runs Codex in read-only mode and needs that helper. Repair it by reinstalling the approved Codex distribution and verify it under Local System. If it still fails, run the pilot with `"workerAgent": "codex"` and the current Claude Sonnet Director. Both nightly runs then share the same reviewer, and the comparison covers the Worker, which is 68% of this job's usage.
-3. Service home. Create `C:\ProgramData\cestdone\codex` with `forced_login_method = "chatgpt"` and no MCP servers. Restrict its ACL to Local System and the provisioning administrator. Daniel completes the ChatGPT device login for that home. Set `CESTDONE_CODEX_HOME` in `.env`. Never copy the desktop login. Verify `codex login status` under Local System with the pinned binary.
-4. Shadow spec in `ubuntu-linux-server`, committed in that repository (see "Claude shadow run").
-5. Configuration, in `.cestdonerc.json` and the tracked `.cestdonerc.example.json`. Add only the `codex` profile and leave `defaultAgent` unset, so every other trigger keeps its current Claude path. Switch `daily-server-health` to Codex and add the shadow trigger. Remove `directorModel` and `workerModel` from the Codex trigger, because a Claude alias on a Codex role is rejected. Verify the reload in the daemon log: the schedule count rises by one for the shadow trigger, and the webhook and poller counts do not change.
+1. Done 2026-12-01. Client pin moved to 0.172.0, because 0.155.1 cannot use `gpt-6.2-sol`. Live E1-E10, M1 and M2 passed with `gpt-6.2-sol` at `high` (provider spec, live evidence).
+2. Done 2026-12-01. The read-only sandbox works for the interactive user but not under Local System (see Decisions), so the pilot uses `"workerAgent": "codex"` with the Claude Sonnet Director.
+3. Service home `C:\ProgramData\cestdone\codex` exists with `forced_login_method = "chatgpt"`, no MCP servers, and an ACL limited to Local System and the provisioning administrator. The pinned client runs there as Local System. Remaining: Daniel's ChatGPT device login for that home, which also selects the account whose allowance the pilot uses; `CESTDONE_CODEX_HOME` in `.env`; a Local System check of the login and a one-line `gpt-6.2-sol` canary with a shell command under full access. Never copy the desktop login.
+4. Done 2026-12-01. Shadow spec, daily-spec rule and ignore entry committed in `ubuntu-linux-server`.
+5. Configuration, in `.cestdonerc.json` and the tracked `.cestdonerc.example.json`. Add only the `codex` profile and leave `defaultAgent` unset, so every other trigger keeps its current Claude path. Switch the `daily-server-health` Worker to Codex and add the shadow trigger. Remove `workerModel` from that trigger, because a Claude alias on a Codex role is rejected, and keep `directorModel: "sonnet"` for the Claude Director. The tracked mirror drops its template `defaultAgent` and placeholder profile so that it matches live. Verify the reload in the daemon log: the schedule count rises by one for the shadow trigger, and the webhook and poller counts do not change.
 6. Restart the daemon between jobs with the elevated PM2 procedure so it reads `.env`.
 7. Night 1 read-back. Check that both jobs completed and that the daemon log shows the provider and model of each. Check the usage records. Check that the Codex report is committed in `ubuntu-linux-server`, the shadow report exists, and each run recorded its email decision.
 
@@ -72,7 +73,7 @@ Run these in order. Each step is verified before the next.
   "timezone": "Europe/Madrid",
   "spec": "C:/Users/dpire/Code/ubuntu-linux-server/zz_Specifications/recurring_cron_tasks/server-and-application-health.md",
   "target": "C:/Users/dpire/Code/ubuntu-linux-server",
-  "options": { "agent": "codex", "skipPlanning": true, "autoCommit": false }
+  "options": { "workerAgent": "codex", "directorModel": "sonnet", "skipPlanning": true, "autoCommit": false }
 },
 {
   "name": "daily-server-health-claude-shadow",
@@ -87,7 +88,7 @@ Run these in order. Each step is verified before the next.
 
 ## Claude shadow run
 
-The shadow runs the same job with the current Claude setup (Sonnet Worker and Sonnet Director, effort from Daniel's Claude Code settings) without side effects. It starts at 22:30, so it sees the server before any Codex maintenance at 23:00, and Codex never reads its output. A second live run would not work: it would read the first run's report and see its fixes.
+The shadow runs the same job with the current Claude setup (Sonnet Worker and Sonnet Director, effort from Daniel's Claude Code settings) without side effects. It starts at 22:30, so it sees the server before any Codex maintenance at 23:00, and Codex never reads its output. A second live run would not work: it would read the first run's report and see its fixes. Both runs have the same Sonnet reviewer, so the comparison measures the Worker, which is 68% of this job's usage.
 
 The shadow spec, `ubuntu-linux-server/zz_Specifications/recurring_cron_tasks/server-and-application-health-shadow.md`, follows the daily spec with these overrides:
 
@@ -96,9 +97,9 @@ The shadow spec, `ubuntu-linux-server/zz_Specifications/recurring_cron_tasks/ser
 - It writes no ledger, context or history files. It runs housekeeping only in a validate-only mode, if one exists, and records the ledger changes it would make in its report.
 - It sends no email. Its report contains the email it would have sent, or the reason for silence.
 - It makes no commit.
-- It writes its report to `health-monitoring/evaluation/<T>/shadow-report.md`.
+- It writes its checkpoint, report and would-be email only under `health-monitoring/evaluation/<T>/`, never under `tmp/`, where the 23:00 run would see them.
 
-The daily spec gains one rule: never read `health-monitoring/evaluation/`.
+`health-monitoring/evaluation/` is gitignored, so the live run neither lists nor commits shadow output, and the daily spec says never to read it. Report-hub publishes only `reports/daily/`.
 
 Known bias: the shadow skips the writes, the commit and the email, so its wall-clock time is slightly shorter than a full run.
 
@@ -135,7 +136,7 @@ After the decision, remove the shadow trigger from both configuration files and 
 
 ## Rollback
 
-Restore `daily-server-health` options to `"directorModel": "sonnet", "workerModel": "sonnet"` without `agent`, and remove the shadow trigger, in both configuration files. Verify the reload in the daemon log. Queued jobs keep the provider they were queued with.
+Restore `daily-server-health` options to `"directorModel": "sonnet", "workerModel": "sonnet"` without `workerAgent`, and remove the shadow trigger, in both configuration files. Verify the reload in the daemon log. Queued jobs keep the provider they were queued with.
 
 ## Open questions
 

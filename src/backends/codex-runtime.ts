@@ -3,7 +3,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 
-export const SUPPORTED_CODEX_VERSION = '0.155.1'
+export const SUPPORTED_CODEX_VERSION = '0.172.0'
 
 export interface CodexRuntime {
   executablePath: string

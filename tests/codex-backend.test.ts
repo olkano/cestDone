@@ -10,7 +10,7 @@ const selection: ResolvedAgentSelection = {
   profileName: 'codex', provider: 'codex', backend: 'codex-sdk', model: 'gpt-test',
   reasoningEffort: 'medium', callTimeoutMs: 1000, webSearchMode: 'disabled',
 }
-const runtime = { executablePath: process.execPath, helperPaths: [], expectedVersion: '0.155.1' }
+const runtime = { executablePath: process.execPath, helperPaths: [], expectedVersion: '0.172.0' }
 
 async function* events(values: unknown[]) {
   for (const value of values) yield value
@@ -65,11 +65,11 @@ describe('CodexSdkBackend', () => {
     const runCommand = vi.fn(async (_file: string, args: string[], env: Record<string, string>) => {
       calls.push({ args, env })
       return args[0] === '--version'
-        ? { code: 0, stdout: 'codex-cli 0.155.1', stderr: '' }
+        ? { code: 0, stdout: 'codex-cli 0.172.0', stderr: '' }
         : { code: 0, stdout: 'Logged in using ChatGPT', stderr: '' }
     })
     const backend = new CodexSdkBackend(selection, { runtime, codexHome: home, runCommand })
-    await expect(backend.preflight({ cwd: process.cwd() })).resolves.toMatchObject({ ok: true, billingMode: 'subscription', runtimeVersion: '0.155.1' })
+    await expect(backend.preflight({ cwd: process.cwd() })).resolves.toMatchObject({ ok: true, billingMode: 'subscription', runtimeVersion: '0.172.0' })
     expect(calls.map(call => call.args)).toEqual([['--version'], ['login', 'status']])
     expect(calls.every(call => call.env.CODEX_HOME === home)).toBe(true)
     fs.rmSync(home, { recursive: true, force: true })
@@ -82,7 +82,7 @@ describe('CodexSdkBackend', () => {
     const loginBackend = new CodexSdkBackend(selection, {
       runtime, codexHome: home,
       runCommand: vi.fn(async (_file, args) => args[0] === '--version'
-        ? { code: 0, stdout: 'codex-cli 0.155.1', stderr: '' }
+        ? { code: 0, stdout: 'codex-cli 0.172.0', stderr: '' }
         : { code: 0, stdout: 'Logged in using an API key', stderr: '' }),
     })
     await expect(loginBackend.preflight({ cwd: process.cwd() })).resolves.toMatchObject({ ok: false, errorCategory: 'authentication_failed' })
@@ -93,7 +93,7 @@ describe('CodexSdkBackend', () => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'cestdone-codex-home-'))
     const backend = new CodexSdkBackend(selection, {
       runtime, codexHome: home,
-      runCommand: vi.fn().mockResolvedValue({ code: 0, stdout: 'codex-cli 0.155.10', stderr: '' }),
+      runCommand: vi.fn().mockResolvedValue({ code: 0, stdout: 'codex-cli 0.172.01', stderr: '' }),
     })
     await expect(backend.preflight({ cwd: process.cwd() })).resolves.toMatchObject({ ok: false, errorCategory: 'runtime_missing' })
     fs.rmSync(home, { recursive: true, force: true })
