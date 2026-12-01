@@ -122,6 +122,20 @@
         }
       },
       {
+        "name": "codex-pilot-night-check",
+        "application": "server-operations",
+        "cron": "0 8 2 12 *",
+        "timezone": "Europe/Madrid",
+        "spec": "C:/Users/dpire/Code/ubuntu-linux-server/zz_Specifications/recurring_cron_tasks/codex-pilot-night-check.md",
+        "target": "C:/Users/dpire/Code/ubuntu-linux-server",
+        "options": {
+          "skipPlanning": true,
+          "directorModel": "sonnet",
+          "workerModel": "sonnet",
+          "autoCommit": false
+        }
+      },
+      {
         "name": "monthly-invoices",
         "application": "invoicing",
         "cron": "0 13 20 * *",
