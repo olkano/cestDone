@@ -1,6 +1,6 @@
 # H. Daemon jobs fail when the Claude CLI OAuth session cannot be refreshed
 
-**Status**: DEFERRED (2026-09-03). Diagnosis complete, options researched, connector audit done. No change implemented. Daniel declined option A for now because it removes claude.ai connectors from daemon runs and he wants to keep that capability available for future jobs. To be resumed another day; see "Decision log" and "When this is resumed".
+**Status**: OPEN until the first real reminder is confirmed, due 2026-11-21. Diagnosis corrected 2026-10-31 after a third outage: see "Login lifetime, not a race". The expiry reminder (D2) is live in the daemon; the rest of the recommendation is not built. Daniel declined the token, as primary path and as failover, because it removes claude.ai connectors from daemon runs.
 **Priority**: High. Any expiry silently blocks every unattended job until a human logs in again. Last night it cost one daily sales report and three other runs.
 **Date**: 2026-09-03
 **Reporter**: failure emails for `daily-sales-report` and `helpscout-ticket-research`, 2026-09-03 01:00 and 01:10 Europe/Madrid
@@ -20,6 +20,22 @@ Failed to authenticate: OAuth session expired and could not be refreshed
 The daemon sees a Worker result with zero tokens and the message above, marks the job failed, and sends the failure email. Nothing retries. Every later job fails the same way until an interactive session refreshes the pair or Daniel runs `/login`. This is the same mechanism behind "every now and then Claude asks me to log in": the interactive session hits the dead refresh token and prompts, the daemon hits it and dies.
 
 This is not related to OpenAI. cestDone has no OpenAI dependency (`grep -ril openai src .env` returns nothing).
+
+## Login lifetime, not a race
+
+The stored login has a hard end date, `refreshTokenExpiresAt` in `.credentials.json`, and the outages track it. Treat this as the primary cause; the rotation race below stays possible but is not needed to explain any outage.
+
+| Outage (first failed job) | Interval | Evidence against the expiry date |
+|---|---|---|
+| 2026-09-02 21:00Z | n/a | Prior value not recorded |
+| 2026-10-03 02:00Z | 30.2 days | Value recorded on 2026-09-03 was 2026-10-03T00:14:04Z. Last success 2026-10-02 23:20Z, first failure at the next job after expiry |
+| 2026-10-30 22:00Z | 27.8 days | Value overwritten by the 2026-10-31 login. Last success 20:10Z |
+
+The login of 2026-10-31 08:14Z shows 2026-11-28T05:41:38Z, 27.9 days out. Lifetimes vary from about 28 to 30 days, so read the date instead of assuming a period. The date did not move forward across a month of daily refreshes, so "rotated on each refresh" applies to the token value, not to this date. To confirm: check that the date is unchanged after the access token refresh due 2026-10-31 16:14Z.
+
+The official docs agree: within three days of expiry Claude Code warns at startup (`Your login expires in 3 days`), `/login` renews, and "Renewing early matters most for sessions that run unattended". The warning only reaches an interactive session being started, so the daemon never sees it.
+
+Consequences: the expiry is predictable and avoidable with an early `/login`. Option B alone does not fix it, because an isolated login expires the same way and adds a second login to renew.
 
 ## Evidence from 2026-09-02/03
 
@@ -43,7 +59,7 @@ Credential file metadata at 08:14Z on 2026-09-03 (values not recorded here):
 
 - `subscriptionType: max`, `rateLimitTier: default_claude_max_20x`
 - access token `expiresAt` 2026-09-03T14:17:35Z (about 8 hours after issue)
-- `refreshTokenExpiresAt` 2026-10-03T00:14:04Z (30 days, rotated on each refresh)
+- `refreshTokenExpiresAt` 2026-10-03T00:14:04Z
 
 Why a LocalSystem service reads Daniel's credentials: the PM2 dump (`C:\ProgramData\pm2\home\dump.pm2`) stores the environment captured at `pm2 save`, including `USERPROFILE=C:\Users\dpire`, `APPDATA=C:\Users\dpire\AppData\Roaming` and `USERNAME=dpire`. `buildEnv` in `src/backends/claude-cli.ts:463` passes `process.env` to the child, so `claude.exe` resolves `%USERPROFILE%\.claude\.credentials.json` to Daniel's file. A `pm2 save` from a differently configured shell would change this silently.
 
@@ -122,23 +138,24 @@ As failover: on an `authentication_failed` result, retry the call once through a
 ## Decision log
 
 - 2026-09-03: Daniel confirmed the manual `/login` that morning and reviewed the connector audit. Decision: do not adopt option A now. Reason: a setup-token cannot fetch claude.ai connectors, and although no active job needs them unattended today, Daniel wants that capability to stay possible for future jobs. Option A is reversible (remove the variable and restart), but the preference is not to introduce a credential path without connectors at all. Work paused; nothing changed in `.env`, `.cestdonerc.json`, PM2 or code.
+- 2026-11-01: Daniel asked to try the token first. Issued and stored as `Claude-setup-token-cestdone-daemon` in the 1Password `Employee` vault, valid about one year. A one-call `claude -p` test passed with `authMethod=oauth_token`. Not wired into the daemon yet: `.env`, PM2 and code are unchanged. The login file was rewritten during that test window for a reason not yet established, so do not assume the token leaves `.credentials.json` untouched until the verification below has passed.
+- 2026-11-01: After the connector count below, Daniel chose the reminder only. Built as `src/daemon/login-expiry.ts`: hourly, no model call, emails `notifications.email.recipients` at 7 days, 2 days and expiry. The token stays unused in 1Password. Without a `/login`, the first real reminder is due 2026-11-21.
 
 ## Recommendation (revised for the connector constraint)
 
-The requirement that claude.ai connectors stay available in unattended runs rules out option A and the `--bare` route, and leaves the login-file mechanism in place. The remaining levers reduce how often it breaks and how fast it is noticed:
+Connectors stay available through the normal login, which remains the primary path. In order of value:
 
-1. **Option B, isolated login for the daemon.** `CLAUDE_CONFIG_DIR` in cestDone's `.env`, one-time `claude login` under that directory as Daniel, re-add the user-scope MCP servers (`playwright`, `zoho-books`, `itm-platform`) to the daemon profile. This removes the rotation race with interactive sessions, which is the trigger observed here, while keeping a normal subscription login and its connectors. It does not remove the residual risk of a refresh failing for other reasons, or of the 30-day refresh token lapsing if the daemon is paused.
-2. **Hardening D1, D2, D4** regardless of B. D2 should read `refreshTokenExpiresAt` from the daemon's credentials file before each job and email a distinct warning at 3 days, and a distinct "login expired, run claude login" email on `authentication_failed`, so a dead login is noticed as a login problem, not as a job bug.
-3. **Option C as failover** once a Console spend cap is agreed: on `authentication_failed`, retry once through an API-key backend so a dead login degrades to a small bill instead of a missed run.
-4. **Watch upstream.** Issue #79685 asks Anthropic for a supported long-lived headless credential with connector parity. If that ships, it replaces B and makes A acceptable.
+1. **Expiry warning (D2). Done 2026-11-01.** See the README section "Claude login expiry reminder". An early `/login` prevents the outage.
+2. **Clean failure and catch-up (D1, D5).** Classify `Failed to authenticate` as `authentication_failed`, send one "run /login" email instead of one per job, hold the affected jobs in order, and run them once the credentials file shows a live login. This removes the manual re-run after a missed warning. Each spec must be checked for safe replay first.
+3. **Setup-token as failover only.** Keep the token out of the normal path and, on `authentication_failed`, retry that call with `CLAUDE_CODE_OAUTH_TOKEN`. Connectors stay on normal days; during an outage jobs keep running on subscription billing with local MCP only. That is no longer enough for every job: a 2026-11-01 log count found 335 real connector calls in the previous 30 days, 308 of them Gmail calls in `operate` runs, whose spec treats a missing connector as "mailbox unavailable". The September audit above is out of date. This is a different proposal from the option A that Daniel declined, and it replaces the API-key failover in option C, which has no cost advantage over it.
+4. **Option B** only if a race is actually observed with the login date still in the future.
+5. **Watch upstream.** Issue #79685 asks Anthropic for a supported long-lived headless credential with connector parity. If that ships, it replaces items 3 and 4.
 
 ## When this is resumed
 
-1. Decide between B (isolated login, keeps connectors) and living with the shared file plus hardening only.
-2. If B: create the directory, log in once with `CLAUDE_CONFIG_DIR` set, copy the MCP server entries from `~/.claude.json`, set the variable in `.env`, restart the daemon via elevated PM2, and verify with one scheduled job that the log shows real token counts and that connector tools appear in the tool list.
-3. Implement D1, D2 and D4 with tests (`npm test`, `npm run build`), document `retries` and `retryDelayMs` in the README daemon section, then `npm link` only if the global command is meant to change.
-4. Decide on the API failover and its spend cap.
-5. Re-check `internet-listening-scan` for connector needs before it is ever unpaused.
+1. Close this ticket once a real reminder has arrived and the following `/login` has moved the date.
+2. Only if an outage still happens despite the reminder: implement D1 and catch-up with tests (`npm test`, `npm run build`), document `retries` and `retryDelayMs` in the README daemon section, then `npm link` only if the global command is meant to change. The daemon needs an elevated PM2 restart between jobs to pick this up.
+3. Re-check `internet-listening-scan` for connector needs before it is ever unpaused.
 
 ## Verification once implemented
 

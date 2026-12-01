@@ -61,6 +61,83 @@ export async function notifyJobFailure(
   }
 }
 
+export type LoginExpiryNotice =
+  | { kind: 'expiring'; expiresAt: number; daysLeft: number }
+  | { kind: 'expired'; expiresAt: number }
+  | { kind: 'unreadable'; credentialsPath: string; reason: string }
+
+const LOGIN_DATE_TIME_ZONE = 'Europe/Madrid'
+
+function formatLoginDate(expiresAt: number): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'full',
+    timeStyle: 'short',
+    timeZone: LOGIN_DATE_TIME_ZONE,
+  }).format(expiresAt)
+}
+
+function formatLoginDay(expiresAt: number): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: LOGIN_DATE_TIME_ZONE,
+  }).format(expiresAt)
+}
+
+function loginExpiryEmail(notice: LoginExpiryNotice): { subject: string; body: string } {
+  if (notice.kind === 'expiring') {
+    const days = notice.daysLeft === 1 ? '1 day' : `${notice.daysLeft} days`
+    return {
+      subject: `[cestdone] Claude login ends ${formatLoginDay(notice.expiresAt)}, run /login`,
+      body: [
+        `The Claude login that the cestDone daemon uses ends on ${formatLoginDate(notice.expiresAt)} (Madrid time), in ${days}.`,
+        '',
+        'Run /login in Claude Code before then. If it lapses, scheduled jobs fail until you log in again.',
+      ].join('\n'),
+    }
+  }
+  if (notice.kind === 'expired') {
+    return {
+      subject: '[cestdone] Claude login expired, run /login',
+      body: [
+        `The Claude login that the cestDone daemon uses ended on ${formatLoginDate(notice.expiresAt)} (Madrid time).`,
+        '',
+        'Scheduled jobs fail until you run /login in Claude Code. Jobs that failed in the meantime do not run again by themselves.',
+      ].join('\n'),
+    }
+  }
+  return {
+    subject: '[cestdone] Cannot read the Claude login date',
+    body: [
+      `The cestDone daemon could not read the login end date from \`${notice.credentialsPath}\`, so it cannot warn you before the login ends.`,
+      '',
+      `Reason: ${notice.reason}.`,
+      '',
+      'Check whether a Claude Code update changed that file. This does not stop jobs by itself.',
+    ].join('\n'),
+  }
+}
+
+/** Returns true only when the provider accepted the email, so callers can retry otherwise. */
+export async function notifyLoginExpiry(
+  notice: LoginExpiryNotice,
+  recipients: string | string[],
+  logger: DaemonLogger,
+): Promise<boolean> {
+  const { subject, body } = loginExpiryEmail(notice)
+  try {
+    const result = await sendEmail({ to: recipients, subject, body, html: renderEmailHtml(body) })
+    if (result.success) {
+      logger.info(`Login expiry notice sent: "${subject}" (messageId: ${result.messageId})`)
+      return true
+    }
+    logger.warn(`Failed to send login expiry notice: ${result.error}`)
+  } catch (err) {
+    logger.warn(`Failed to send login expiry notice: ${(err as Error).message}`)
+  }
+  return false
+}
+
 /**
  * Finds the latest run directory for a spec and returns the last phase report
  * content and log file path. Best-effort -- returns empty strings on any error.

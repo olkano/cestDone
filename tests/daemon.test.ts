@@ -15,6 +15,14 @@ vi.mock('../src/daemon/notifications.js', () => ({
   notifyJobFailure: vi.fn().mockResolvedValue(undefined),
 }))
 
+vi.mock('../src/daemon/login-expiry.js', () => ({
+  createLoginExpiryMonitor: vi.fn().mockImplementation(() => ({
+    start: vi.fn(),
+    stop: vi.fn(),
+    check: vi.fn().mockResolvedValue(undefined),
+  })),
+}))
+
 vi.mock('../src/daemon/pid.js', () => ({
   writePidFile: vi.fn(),
   removePidFile: vi.fn(),
@@ -80,6 +88,7 @@ vi.mock('node:fs', async () => {
 import { createDaemon } from '../src/daemon/daemon.js'
 import { validateConfig } from '../src/daemon/config-validator.js'
 import { notifyJobFailure } from '../src/daemon/notifications.js'
+import { createLoginExpiryMonitor } from '../src/daemon/login-expiry.js'
 import { writePidFile, removePidFile, isDaemonRunning } from '../src/daemon/pid.js'
 import { createScheduler } from '../src/daemon/scheduler.js'
 import { createWebhookServer } from '../src/daemon/webhook-server.js'
@@ -168,6 +177,34 @@ describe('createDaemon', () => {
     daemon = createDaemon(deps)
     await daemon.start()
     expect(writePidFile).toHaveBeenCalled()
+  })
+
+  // D-3b
+  it('runs the login expiry monitor from start() to stop()', async () => {
+    daemon = createDaemon(makeDeps())
+    const monitor = vi.mocked(createLoginExpiryMonitor).mock.results.at(-1)!.value
+    expect(monitor.start).not.toHaveBeenCalled()
+
+    await daemon.start()
+    expect(monitor.start).toHaveBeenCalledTimes(1)
+
+    await daemon.stop()
+    expect(monitor.stop).toHaveBeenCalledTimes(1)
+  })
+
+  // D-3c
+  it('sends login expiry notices to the recipients of the current config', async () => {
+    const deps = makeDeps(makeDaemonConfig({ notifications: { email: { recipients: 'old@example.com' } } }))
+    daemon = createDaemon(deps)
+    const { getRecipients } = vi.mocked(createLoginExpiryMonitor).mock.calls.at(-1)![0]
+    expect(getRecipients()).toBe('old@example.com')
+
+    await daemon.start()
+    await daemon.reload({
+      ...deps.config,
+      daemon: makeDaemonConfig({ notifications: { email: { recipients: 'new@example.com' } } }),
+    })
+    expect(getRecipients()).toBe('new@example.com')
   })
 
   // D-4

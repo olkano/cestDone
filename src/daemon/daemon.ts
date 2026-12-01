@@ -16,6 +16,7 @@ import { writePidFile, removePidFile, isDaemonRunning } from './pid.js'
 import { renderTemplate } from './template.js'
 import { cleanupOldRuns, cleanupCentralLogs } from './cleanup.js'
 import { notifyJobFailure } from './notifications.js'
+import { createLoginExpiryMonitor } from './login-expiry.js'
 
 export interface DaemonDeps {
   executeRun: (specPath: string, options: RunOptions, prepared?: PreparedRun) => Promise<void>
@@ -60,6 +61,11 @@ export function createDaemon(deps: DaemonDeps): DaemonProcess {
   let runLoopPromise: Promise<void> | undefined
   let reloadPromise: Promise<void> = Promise.resolve()
   const configDir = process.cwd()
+  const loginExpiryMonitor = createLoginExpiryMonitor({
+    getRecipients: () => daemonConfig.notifications?.email?.recipients,
+    statePath: path.join(logDir, 'login-expiry-state.json'),
+    logger: deps.logger,
+  })
 
   function getPollerStateStore(): PollerStateStore {
     if (!pollerStateStore) {
@@ -336,6 +342,8 @@ export function createDaemon(deps: DaemonDeps): DaemonProcess {
       await startTriggers(daemonConfig)
       getPollerStateStore().retain(pollerSourceFingerprints(daemonConfig.pollers ?? []))
 
+      loginExpiryMonitor.start()
+
       deps.logger.info('Daemon started')
 
       // Start the run loop
@@ -344,6 +352,7 @@ export function createDaemon(deps: DaemonDeps): DaemonProcess {
 
     async stop(): Promise<void> {
       deps.logger.info('Daemon stopping')
+      loginExpiryMonitor.stop()
       await stopTriggers()
       stopping = true
 

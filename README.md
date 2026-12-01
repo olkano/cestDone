@@ -612,6 +612,12 @@ WantedBy=multi-user.target
 | Escalation needed | `NonInteractiveEscalationError` caught, job marked failed |
 | Daemon already running | Prints error with PID, exits |
 
+### Claude login expiry reminder
+
+The `/login` session has a hard end date about 28 to 30 days out, and refreshes do not extend it. Claude Code warns about it only when an interactive session starts, so unattended jobs otherwise fail without notice once it passes. While it runs, the daemon checks `refreshTokenExpiresAt` in `.credentials.json` every hour, without a model call, and emails `notifications.email.recipients` at 7 days, at 2 days and on expiry. Running `/login` sets a new date and starts the cycle again.
+
+`logs/daemon/login-expiry-state.json` records the last notice so a restart does not repeat it, and a failed send retries on the next check. The field is undocumented, so if the date stays unreadable for two checks the daemon sends one notice saying it can no longer warn you. No reminder goes out while the daemon is down; it checks again on start. The daemon reads only that field and never logs or emails anything else from the file.
+
 ## Email Notifications
 
 cestDone can send emails via the `send-email` CLI command. This is designed for the Worker agent to invoke via Bash when a spec says "send an email when finished."
