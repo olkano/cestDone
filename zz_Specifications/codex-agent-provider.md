@@ -708,6 +708,8 @@ The harness's successful result proves the fixture workflow under its invoking i
 
 Production rollout is a separate authorized task. The implementer should deliver code and test evidence without editing live `.cestdonerc.json`, `.env`, PM2 state, or globally linked CLI state.
 
+The chosen model, the job assignment, the `daily-server-health` pilot and its Codex/Claude comparison are in [codex-daemon-rollout.md](codex-daemon-rollout.md).
+
 For an authorized rollout:
 
 1. Choose exact Codex models/reasoning, intended account/workspace, persistent service home, session retention, and a low-risk canary job. Retain Claude as the default.
