@@ -1,6 +1,6 @@
 # Codex in the daemon: job assignment and server-health pilot
 
-Status: Pilot running since 2026-12-01. Setup steps 1 to 6 done; step 7, the night 1 read-back, is pending. This is the production rollout that section 12 of [codex-agent-provider.md](codex-agent-provider.md) leaves to a separate task.
+Status: Pilot running since 2026-12-01. Setup steps 1 to 7 done; night 1 is not comparable (see Results). This is the production rollout that section 12 of [codex-agent-provider.md](codex-agent-provider.md) leaves to a separate task.
 
 Authorization: each step that spends ChatGPT allowance, needs a login, restarts the daemon or edits live configuration runs only on Daniel's go-ahead for that step. This document authorizes nothing by itself.
 
@@ -18,6 +18,7 @@ Reduce Claude subscription usage by moving jobs whose work is code investigation
 - Routing rule: a job whose output is code investigation, server operations or rule-based data work is a Codex candidate. A job that writes for a person (customers, prospects, sales, Daniel's reviews) or needs a claude.ai connector stays on Claude.
 - Pilot job: `daily-server-health`, chosen by Daniel because it runs daily and its maintenance is bounded.
 - Under the daemon's Local System account, PowerShell cannot start in the Codex read-only sandbox (`STATUS_DLL_INIT_FAILED`, 2026-12-01, client 0.172.0, default restricted-token mode); `cmd.exe` can. A Codex Director in read-only mode, which cestDone uses whenever `autoCommit` is false, therefore cannot run its PowerShell commands in the daemon. Such jobs, the pilot included, use a Codex Worker with the Claude Director. The desktop's elevated sandbox mode is not used for the service because both homes would share the machine-wide sandbox accounts and their stored passwords.
+- SSH: Codex runs Windows commands in PowerShell, where `ssh` is Windows OpenSSH. Under Local System, Windows OpenSSH rejects a key that Daniel's account can also read, while Git Bash's `ssh`, which Claude uses, loads it. Specs that use SSH tell the agent to run it from Git Bash. Check this for each wave 1 job that uses SSH.
 - Account: the daemon signs in with Daniel's personal ChatGPT account, the same one his desktop Codex uses, so daemon runs and interactive Codex share one allowance. The company developers account is a free API account without Codex CLI access. Weigh the shared allowance before wave 1.
 
 Price basis, from third-party sources as of 2026-12-01 and not confirmed by OpenAI: Sol costs $2 input and $10 output per million tokens, half of Opus 5.5; Astra costs $8 and $40. One source puts Terra at about half of Sol. Daemon Codex runs draw on the ChatGPT plan's Codex allowance, which is separate from the Claude Max allowance.
@@ -49,7 +50,7 @@ Run these in order. Each step is verified before the next.
 4. Done 2026-12-01. Shadow spec, daily-spec rule and ignore entry committed in `ubuntu-linux-server`.
 5. Done 2026-12-01; the reload showed 27 schedules, 9 webhooks and 6 pollers. Configuration, in `.cestdonerc.json` and the tracked `.cestdonerc.example.json`. Add only the `codex` profile and leave `defaultAgent` unset, so every other trigger keeps its current Claude path. Switch the `daily-server-health` Worker to Codex and add the shadow trigger. Remove `workerModel` from that trigger, because a Claude alias on a Codex role is rejected, and keep `directorModel: "sonnet"` for the Claude Director. The tracked mirror drops its template `defaultAgent` and placeholder profile so that it matches live. Verify the reload in the daemon log: the schedule count rises by one for the shadow trigger, and the webhook and poller counts do not change.
 6. Done 2026-12-01, before step 5. Restart the daemon between jobs with the elevated PM2 procedure so it reads `.env`.
-7. Night 1 read-back. Check that both jobs completed and that the daemon log shows the provider and model of each. Check the usage records. Check that the Codex report is committed in `ubuntu-linux-server`, the shadow report exists, and each run recorded its email decision. The one-time trigger `codex-pilot-night-check` (2026-12-02 08:00, spec `ubuntu-linux-server/zz_Specifications/recurring_cron_tasks/codex-pilot-night-check.md`) does this and emails Daniel. Its cron date repeats yearly, so remove the trigger from both configuration files after it runs.
+7. Night 1 read-back. Check that both jobs completed and that the daemon log shows the provider and model of each. Check the usage records. Check that the Codex report is committed in `ubuntu-linux-server`, the shadow report exists, and each run recorded its email decision. The trigger `codex-pilot-night-check` (spec `ubuntu-linux-server/zz_Specifications/recurring_cron_tasks/codex-pilot-night-check.md`) does this and emails Daniel. It checked night 1 on 2026-12-02 and checks night 2 on 2026-12-03 at 08:00. Its cron date repeats yearly, so remove the trigger from both configuration files after that run.
 
 ```json
 "agentProfiles": {
@@ -142,6 +143,8 @@ Restore `daily-server-health` options to `"directorModel": "sonnet", "workerMode
 ## Results
 
 Pilot start: night of 2026-12-01. Evaluation due: 2026-12-08, after night 7.
+
+- Night 1, 2026-12-01: not comparable. The shadow completed. The Codex run stopped before any live check because Windows OpenSSH could not load the server key (see Decisions), and reported failed without maintenance. The daily spec has required Git Bash for SSH since 2026-12-02, so nights 2 to 7 can give six comparable nights.
 
 ## References
 
