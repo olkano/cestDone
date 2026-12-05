@@ -28,6 +28,7 @@ export class SmtpMailProvider implements MailProvider {
         to: Array.isArray(message.to) ? message.to.join(', ') : message.to,
         subject: message.subject,
         text: message.body,
+        ...(message.replyTo ? { replyTo: message.replyTo } : {}),
         ...(message.html ? { html: message.html } : {}),
         ...(attachmentsOf(message).length > 0 ? { attachments: attachmentsOf(message) } : {}),
       })

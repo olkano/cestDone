@@ -38,6 +38,23 @@ describe('handleSendEmail', () => {
     )
   })
 
+  it('passes one valid --reply-to address and refuses a malformed one before sending', async () => {
+    mockSendEmail.mockResolvedValue({ success: true, messageId: '<abc>' })
+
+    await handleSendEmail({ to: 'r@e.com', subject: 'Hi', body: 'Hello', replyTo: 'accounting@e.com' })
+    expect(mockSendEmail).toHaveBeenCalledWith(expect.objectContaining({ replyTo: 'accounting@e.com' }))
+
+    mockSendEmail.mockClear()
+    await expect(handleSendEmail({ to: 'r@e.com', subject: 'Hi', body: 'Hello', replyTo: 'a@e.com, b@e.com' })).rejects.toThrow('--reply-to')
+    expect(mockSendEmail).not.toHaveBeenCalled()
+  })
+
+  it('omits replyTo when --reply-to is not used', async () => {
+    mockSendEmail.mockResolvedValue({ success: true, messageId: '<abc>' })
+    await handleSendEmail({ to: 'r@e.com', subject: 'Hi', body: 'Hello' })
+    expect(mockSendEmail.mock.calls[0][0]).not.toHaveProperty('replyTo')
+  })
+
   it('rejects a --to with an empty or malformed address before sending', async () => {
     await expect(handleSendEmail({ to: 'a@e.com,,b@e.com', subject: 'Hi', body: 'x' })).rejects.toThrow(/recipient/i)
     await expect(handleSendEmail({ to: 'a@e.com, not-an-address', subject: 'Hi', body: 'x' })).rejects.toThrow(/not-an-address/)

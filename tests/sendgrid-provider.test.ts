@@ -124,6 +124,15 @@ describe('SendGridMailProvider', () => {
     ])
   })
 
+  it('send() sets reply_to only when a reply-to address is given', async () => {
+    fetchSpy.mockResolvedValue(new Response(null, { status: 202 }))
+    const provider = new SendGridMailProvider(BASE_CONFIG)
+    await provider.send({ to: 'r@e.com', subject: 'S', body: 'B', replyTo: 'accounting@e.com' })
+    await provider.send({ to: 'r@e.com', subject: 'S', body: 'B' })
+    expect(JSON.parse((fetchSpy.mock.calls[0][1] as any).body).reply_to).toEqual({ email: 'accounting@e.com' })
+    expect(JSON.parse((fetchSpy.mock.calls[1][1] as any).body)).not.toHaveProperty('reply_to')
+  })
+
   it('send() includes html content when provided', async () => {
     fetchSpy.mockResolvedValue(new Response(null, { status: 202 }))
 

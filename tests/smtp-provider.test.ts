@@ -65,6 +65,13 @@ describe('SmtpMailProvider', () => {
     })
   })
 
+  it('send() passes replyTo to nodemailer when given', async () => {
+    mockSendMail.mockResolvedValue({ messageId: '<abc@example.com>' })
+    const provider = new SmtpMailProvider(BASE_CONFIG)
+    await provider.send({ to: 'r@e.com', subject: 'Hi', body: 'Hello', replyTo: 'accounting@e.com' })
+    expect(mockSendMail).toHaveBeenCalledWith(expect.objectContaining({ replyTo: 'accounting@e.com' }))
+  })
+
   it('send() returns success with messageId', async () => {
     mockSendMail.mockResolvedValue({ messageId: '<abc@example.com>' })
     const provider = new SmtpMailProvider(BASE_CONFIG)

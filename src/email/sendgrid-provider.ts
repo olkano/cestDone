@@ -17,6 +17,7 @@ interface SendGridAttachment {
 interface SendGridPayload {
   personalizations: SendGridPersonalization[]
   from: { email: string }
+  reply_to?: { email: string }
   subject: string
   content: Array<{ type: string; value: string }>
   attachments?: SendGridAttachment[]
@@ -51,6 +52,9 @@ export class SendGridMailProvider implements MailProvider {
       from: { email: this.from },
       subject: message.subject,
       content,
+    }
+    if (message.replyTo) {
+      payload.reply_to = { email: message.replyTo }
     }
 
     if (this.sandboxMode) {

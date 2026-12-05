@@ -475,6 +475,8 @@ function buildDeps(logger: SessionLogger, costTracker?: CostTracker, config?: Co
 export interface SendEmailOptions {
   to: string
   subject: string
+  /** One address replies go to, when it differs from the sender. */
+  replyTo?: string
   body?: string
   /** Path of a file whose content becomes the body (alternative to body). */
   bodyFile?: string
@@ -497,6 +499,9 @@ export async function handleSendEmail(opts: SendEmailOptions): Promise<void> {
   const malformed = recipients.filter((a) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a))
   if (malformed.length > 0) {
     throw new Error(`Invalid recipient address(es) in --to: ${malformed.join(', ')}`)
+  }
+  if (opts.replyTo != null && !/^[^s@,]+@[^s@,]+.[^s@,]+$/.test(opts.replyTo.trim())) {
+    throw new Error(`--reply-to takes one valid address: "${opts.replyTo}"`)
   }
   if ((opts.body == null) === (opts.bodyFile == null)) {
     throw new Error('Provide exactly one of either --body or --body-file')
@@ -533,6 +538,7 @@ export async function handleSendEmail(opts: SendEmailOptions): Promise<void> {
     subject: opts.subject,
     body,
     html,
+    ...(opts.replyTo != null ? { replyTo: opts.replyTo.trim() } : {}),
     ...(opts.attach && opts.attach.length > 0 ? { attachments: opts.attach } : {}),
     ...(inlineImages.length > 0 ? { inlineImages } : {}),
   })
@@ -742,8 +748,9 @@ if (isCliEntryPoint()) {
     .option('--html-file <path>', 'Read the HTML body from a file (for large pages; skips Markdown rendering)')
     .option('--no-markdown', 'Send plain text only, without the rendered HTML alternative')
     .option('--attach <path>', 'Attach a file (repeatable)', (v: string, prev: string[]) => prev.concat(v), [] as string[])
+    .option('--reply-to <address>', 'The one address replies go to (for example a monitored mailbox)')
     .option('--inline <path>', 'Embed an image inline; reference it in the HTML as cid:<file name> (repeatable)', (v: string, prev: string[]) => prev.concat(v), [] as string[])
-    .action(async (opts: { to: string; subject: string; body?: string; bodyFile?: string; html?: string; htmlFile?: string; markdown?: boolean; attach?: string[]; inline?: string[] }) => {
+    .action(async (opts: { to: string; subject: string; replyTo?: string; body?: string; bodyFile?: string; html?: string; htmlFile?: string; markdown?: boolean; attach?: string[]; inline?: string[] }) => {
       await handleSendEmail(opts)
     })
 

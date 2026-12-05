@@ -663,6 +663,8 @@ cestdone send-email \
   --body "All phases finished successfully."
 ```
 
+`--reply-to <address>` sets the one address replies go to, so an answer to a notification from `MAIL_FROM` reaches a monitored mailbox. The client billing jobs use `--reply-to accounting@itmplatform.com`.
+
 In a spec file, you can instruct the Worker to send an email:
 
 ```markdown

@@ -6,6 +6,8 @@ export interface MailMessage {
   to: string | string[]
   subject: string
   body: string
+  /** One address replies go to, when it differs from the sender */
+  replyTo?: string
   html?: string
   /** Absolute or CWD-relative paths of files to attach */
   attachments?: string[]
