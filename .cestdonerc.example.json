@@ -688,7 +688,7 @@
       {
         "name": "client-billing-mail",
         "application": "accounting",
-        "cron": "7,22,37,52 * * * *",
+        "cron": "2-59/5 * * * *",
         "command": "node C:/Users/dpire/Code/Agent-Automation-Workflows/Accounting-AI-Assistant/tools/billing-mail-poll.mjs",
         "spec": "C:/Users/dpire/Code/Agent-Automation-Workflows/Accounting-AI-Assistant/zz_Specifications/recurring-tasks/client-billing-mail.md",
         "target": "C:/Users/dpire/Code/Agent-Automation-Workflows/Accounting-AI-Assistant",
