@@ -255,7 +255,7 @@ Optional `.cestdonerc.json` in the target repo. CLI flags take precedence.
 
 Model aliases `haiku`, `sonnet`, `opus`, and `fable` resolve to the current full model IDs in `src/shared/agent-selection.ts`. Prefer an alias over a full ID such as `claude-fable-5-2`, so jobs move to a new version when the alias is updated.
 
-Claude profiles accept `directorReasoningEffort` and `workerReasoningEffort` (`low` to `max`), passed to Claude Code as `--effort`. Without them, Claude runs use the effort from the invoking account's Claude Code `settings.json`, which for the daemon is Daniel's interactive configuration.
+Claude profiles accept `directorReasoningEffort` and `workerReasoningEffort` (`low` to `max`), passed to Claude Code as `--effort`. When these are omitted, Claude uses the effort configured in the invoking account's Claude Code `settings.json`.
 
 `defaultAgent` selects the profile used when no selector is supplied. `--agent` overrides it for one invocation, while `--director-agent` and `--worker-agent` override individual roles. A daemon trigger uses the same fields under `options`, for example `"options": { "agent": "codex" }`. A queued daemon job keeps its resolved provider, model, timeout, permissions, paths, and profile even if configuration reloads before execution.
 
@@ -291,12 +291,7 @@ Do not place an API key in that home or copy `auth.json` from another home. Logi
 
 ### Usage accounting
 
-cestDone writes a versioned structured record for every run under
-`~/.cestdone/usage/runs/YYYY/MM/`. The record is updated after each completed model
-call, so usage already consumed remains available when a later call or the overall
-run fails. Weekly analytical reports are saved under
-`~/.cestdone/usage/reports/weekly/` and the configured daemon runs the report every
-Friday at 20:00 `Europe/Madrid`.
+cestDone writes a versioned structured record for every run under `~/.cestdone/usage/runs/YYYY/MM/`. It updates the record after each completed model call, so earlier usage remains available if a later call or the run fails.
 
 Usage is attributed by:
 
@@ -325,9 +320,9 @@ Use `--skip-planning`, or set `"skipPlanning": true`, when the specification alr
 
 Direct execution is strict: a `partial` or `failed` Worker result fails the complete run, and a final review must return `done`. It requires Worker mode and cannot be combined with `--no-with-worker`. Planning remains the default for open-ended implementation specifications.
 
-Workers can be given their own MCP servers with `--mcp-config <file>` or the `mcpConfig` option on a daemon trigger. The file is passed to the Claude CLI together with `--strict-mcp-config`, so the Worker sees exactly those servers and none of the interactive user's MCP set. The Director is not affected. The Help Scout ticket-research poller uses this for a pinned headless Playwright server.
+Workers can be given their own MCP servers with `--mcp-config <file>` or the `mcpConfig` option on a daemon trigger. The file is passed to the Claude CLI together with `--strict-mcp-config`, so the Worker sees exactly those servers and none of the interactive user's MCP set. The Director is not affected.
 
-A specification can define a **reviewer gate**: the Worker completes every step up to the gate (for example, drafting an external note without posting it), reports success, and the review returns `continue` with instructions for the remaining steps. The Worker then runs again with those instructions and the accepted sub-phase summary, and a further review must return `done`. `fix` still re-runs the Worker with corrections, and its retry budget resets after each accepted sub-phase. At most three sub-phases are accepted per direct run; a fourth `continue` fails the run so an unattended job cannot loop. The Help Scout ticket-research specification uses this gate to review a drafted note before it is posted.
+A specification can define a **reviewer gate**: the Worker completes every step up to the gate (for example, drafting an external note without posting it), reports success, and the review returns `continue` with instructions for the remaining steps. The Worker then runs again with those instructions and the accepted sub-phase summary, and a further review must return `done`. `fix` still re-runs the Worker with corrections, and its retry budget resets after each accepted sub-phase. At most three sub-phases are accepted per direct run; a fourth `continue` fails the run so an unattended job cannot loop.
 
 For date-dependent jobs, direct mode prepends an authoritative UTC date and weekday to the Worker instructions. Each run also holds an atomic per-target, per-spec lock in `.cestdone/locks/`; a second invocation fails instead of overlapping. Locks are released after normal completion and expire after six hours to recover from abandoned wrapper processes.
 
@@ -452,44 +447,7 @@ On Windows, an atomic temp-file rename can still emit only an `fs.watch` `rename
 
 ### Daemon Configuration
 
-Add a `daemon` section to `.cestdonerc.json`:
-
-```json
-{
-  "targetRepoPath": "./my-app",
-  "daemon": {
-    "logDir": "logs/daemon",
-    "pidFile": "logs/daemon/daemon.pid",
-    "schedules": [
-      {
-        "name": "nightly-report",
-        "cron": "0 2 * * *",
-        "spec": "specs/generate-report.md",
-        "target": "./my-app"
-      }
-    ],
-    "webhooks": [
-      {
-        "name": "github-issues",
-        "port": 9876,
-        "path": "/github/issues",
-        "spec": "specs/triage-issue.md",
-        "target": "./my-app",
-        "secret": "whsec_your_secret_here"
-      }
-    ],
-    "pollers": [
-      {
-        "name": "check-deps",
-        "cron": "0 */6 * * *",
-        "command": "npm outdated --json",
-        "spec": "specs/update-deps.md",
-        "target": "./my-app"
-      }
-    ]
-  }
-}
-```
+The [example configuration](.cestdonerc.example.json) shows one schedule, one webhook and one poller. Copy it to `.cestdonerc.json` in the directory where you will run the daemon. Keep the triggers you need, point them at your own specs, and replace the webhook secret before enabling that trigger. The runtime file is ignored by Git in this repository.
 
 ### Schedules
 
@@ -508,8 +466,6 @@ Run a spec on a cron schedule. **Always triggers** — every time the cron fires
 ### Webhooks
 
 Listen for HTTP POST requests and trigger a spec run with the payload injected via templates.
-
-The installed server-health integration uses the existing report-hub relay and a sibling-owned processor; see [its configuration contract](docs/server-health-channel.md). Runtime `.cestdonerc.json` is ignored because it contains secrets; tracked integration documentation keeps values out of Git.
 
 | Field | Required | Description |
 |---|---|---|
@@ -639,11 +595,6 @@ Set these environment variables (or add to `.env`):
 | `SMTP_PASS` | Yes | — | SMTP password or app password |
 | `SMTP_SECURE` | No | auto | `true` for SSL (port 465), `false` for STARTTLS |
 
-The Windows daemon uses a dedicated automation key stored in the
-`ITM-SendGrid-cestdone-send` item in the operational 1Password vault. Its
-ignored `.env` sets sandbox mode to false and the live-send approval flag to
-true. Ordinary interactive testing keeps sandbox mode enabled.
-
 ### Example: Zoho Mail
 
 ```bash
@@ -663,7 +614,7 @@ cestdone send-email \
   --body "All phases finished successfully."
 ```
 
-`--reply-to <address>` sets the one address replies go to, so an answer to a notification from `MAIL_FROM` reaches a monitored mailbox. The client billing jobs use `--reply-to accounting@itmplatform.com`.
+Use `--reply-to <address>` to direct replies to a monitored mailbox.
 
 In a spec file, you can instruct the Worker to send an email:
 
@@ -694,4 +645,4 @@ If you find cestDone useful, check out [Olkano](https://www.olkano.com) — a da
 
 ## License
 
-ISC
+Released under the [MIT License](LICENSE).

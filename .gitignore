@@ -9,3 +9,19 @@ spike/
 logs/
 .cestdone
 .playwright-mcp
+
+# Local deployment inventory and working notes
+/.cestdonerc.previous-inventory.json
+/.claude/settings.local.json
+/TODO.md
+/cli-backend-debug.md
+/codex-e2e-*.json
+/conclusions.md
+/docs/prompt-too-long-analysis.md
+/docs/server-health-channel.md
+/feat-cli-plan-additional.md
+/feat-cli-plan.md
+/house-rules.md
+/parameters-design.md
+/zz_Specifications/
+/zz_Tickets/
